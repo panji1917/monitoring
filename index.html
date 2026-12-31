@@ -80,7 +80,10 @@ const info = t => $("info").textContent = t;
 const db = URL_PROYEK.startsWith("http") ? supabase.createClient(URL_PROYEK, KUNCI) : null;
 let admin = false;
 
-const posisi = () => location.hash.slice(1).split("-").map(n => n === "" ? null : Number(n));
+const posisi = () => {
+  const [a, b] = location.hash.slice(1).split("-");
+  return [TAHUN[Number(a)] ? Number(a) : 0, b === undefined ? undefined : Number(b)];
+};
 const folder = (t,m) => TAHUN[t].replace(/\W/g,"_") + "/menu" + (m+1);
 
 function tombol(teks, aksi){ const b = document.createElement("button"); b.textContent = teks; b.onclick = aksi; return b; }
