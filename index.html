@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantau Kondisi</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;display:flex;min-height:100vh;background:#f2f7fa;color:#102a3a;font:15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+[hidden]{display:none!important}
+aside{width:260px;flex:none;background:#fff;padding:20px 16px;box-shadow:4px 0 24px #0b4a6f14}
+.tutup aside{display:none}
+.logos{display:flex;gap:12px;justify-content:center;align-items:center;margin-bottom:20px}
+.logos img{height:56px;width:48%;min-width:0;object-fit:contain}
+input,button{font:inherit;width:100%;margin:5px 0;padding:11px 14px;border-radius:12px;border:1px solid #d5e3ec}
+button{cursor:pointer;background:#0b6fa4;color:#fff;border:0;font-weight:600}
+nav a{display:block;padding:11px 14px;margin:4px 0;border-radius:12px;color:inherit;text-decoration:none;font-weight:600}
+nav a:hover{background:#e3f2fa;color:#0b6fa4}
+summary{cursor:pointer;padding:11px 14px;margin-top:16px}
+.kanan{flex:1;min-width:0}
+header{height:72px;display:flex;align-items:center;padding:0 24px;background:linear-gradient(110deg,#083b5c,#0b84b8);border-bottom:4px solid #ffd526}
+header button{width:auto;background:#ffffff22;font-size:1.3rem}
+main{padding:28px}
+h2{margin:0 0 16px;font-size:1.7rem;font-weight:800}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+#grid button{margin:0;padding:26px 12px;background:#fff;color:#102a3a;border:1px solid #dbe8f0;border-radius:18px;transition:transform .15s,box-shadow .15s}
+#grid button::before{content:"📁";display:block;font-size:1.8rem}
+#grid button:hover,#grid button:focus-visible{transform:translateY(-3px);box-shadow:0 10px 24px #0b6fa42e;border-color:#0b6fa4}
+#kembali{color:#0b6fa4;font-weight:600}
+#unggah{display:block;border:2px dashed #0b84b8;background:#fff;border-radius:18px;padding:28px;text-align:center;font-weight:600}
+#berkas{list-style:none;padding:0}
+#berkas li{background:#fff;border-radius:14px;padding:14px 16px;margin:10px 0;box-shadow:0 2px 10px #0b4a6f12;overflow-wrap:anywhere}
+#berkas a{color:#102a3a;font-weight:600;text-decoration:none}
+@media(max-width:600px){aside{width:200px;padding:14px 10px}main{padding:16px}}
+</style>
+</head>
+<body>
+<aside>
+<div class="logos">
+<img src="pln.svg" alt="PLN" onerror="this.onerror=null;this.src='pln.png'">
+<img src="danantara.svg" alt="Danantara" onerror="this.onerror=null;this.src='danantara.png'">
+</div>
+<input id="cari" type="search" placeholder="Search..." aria-label="Cari">
+<nav id="menu"></nav>
+<details><summary>Admin</summary>
+<form id="masuk">
+<input id="email" type="email" placeholder="Email" required>
+<input id="sandi" type="password" placeholder="Kata sandi" required>
+<button>Masuk</button>
+</form>
+</details>
+</aside>
+<div class="kanan">
+<header><button id="garis" aria-label="Buka atau tutup menu">☰</button></header>
+<main>
+<h2 id="judul"></h2>
+<p id="info" role="status"></p>
+<div id="grid"></div>
+<section id="halaman" hidden>
+<p><a id="kembali">Kembali</a></p>
+<label id="unggah" hidden>Pilih file (langsung tersimpan)<input id="file" type="file" multiple></label>
+<p id="petunjuk">Untuk menambah file, masuk lewat <b>Admin</b> di sidebar.</p>
+<ul id="berkas"></ul>
+</section>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// Isi dua baris ini. Pakai kunci publishable/anon, BUKAN secret.
+const URL_PROYEK = "ISI_URL_PROYEK";
+const KUNCI = "ISI_KUNCI_PUBLIK";
+
+// Ganti nama menu di sini.
+const TAHUN = ["2026","Contoh 2","Contoh 3"];
+const NAMA_MENU = Array.from({length:50}, (_,i) => "Menu " + (i+1));
+
+const $ = id => document.getElementById(id);
+const info = t => $("info").textContent = t;
+const db = URL_PROYEK.startsWith("http") ? supabase.createClient(URL_PROYEK, KUNCI) : null;
+let admin = false;
+
+const posisi = () => location.hash.slice(1).split("-").map(n => n === "" ? null : Number(n));
+const folder = (t,m) => TAHUN[t].replace(/\W/g,"_") + "/menu" + (m+1);
+
+function tombol(teks, aksi){ const b = document.createElement("button"); b.textContent = teks; b.onclick = aksi; return b; }
+
+function sidebar(){
+  const cari = $("cari").value.toLowerCase();
+  $("menu").textContent = "";
+  TAHUN.forEach((t,i)=>{
+    if(!t.toLowerCase().includes(cari)) return;
+    const a = document.createElement("a");
+    a.href = "#" + i; a.textContent = t + "  ›";
+    $("menu").append(a);
+  });
+}
+
+async function tampil(){
+  const [t = 0, m] = posisi();
+  const buka = m !== undefined;
+  $("judul").textContent = TAHUN[t] + (buka ? " / " + NAMA_MENU[m] : "");
+  $("grid").hidden = buka; $("halaman").hidden = !buka;
+  $("unggah").hidden = !admin; $("petunjuk").hidden = admin; $("kembali").href = "#" + t;
+  $("grid").textContent = ""; $("berkas").textContent = ""; info("");
+  if(!buka) return NAMA_MENU.forEach((n,i)=> $("grid").append(tombol(n, ()=> location.hash = t + "-" + i)));
+  if(!db) return info("Database belum tersambung.");
+  const tujuan = location.hash;
+  const {data, error} = await db.storage.from("media").list(folder(t,m), {limit:1000});
+  if(tujuan !== location.hash) return;
+  if(error) return info("Gagal memuat: " + error.message);
+  if(!data.length) info("Belum ada file.");
+  $("berkas").textContent = "";
+  data.forEach(f=>{
+    const li = document.createElement("li"), a = document.createElement("a");
+    a.href = db.storage.from("media").getPublicUrl(folder(t,m) + "/" + f.name).data.publicUrl;
+    a.textContent = f.name.replace(/^\d+-/,""); a.target = "_blank";
+    li.append(a); $("berkas").append(li);
+  });
+}
+
+$("file").onchange = async e => {
+  const [t, m] = posisi(), files = [...e.target.files];
+  e.target.disabled = true; info("Menyimpan…");
+  let gagal = "";
+  for(const f of files){
+    const nama = Date.now() + "-" + f.name.replace(/[^\w.-]/g,"_");
+    const {error} = await db.storage.from("media").upload(folder(t,m) + "/" + nama, f);
+    if(error) gagal = f.name + ": " + error.message;
+  }
+  e.target.value = ""; e.target.disabled = false;
+  await tampil(); info(gagal ? "Gagal menyimpan " + gagal : "Tersimpan.");
+};
+
+$("masuk").onsubmit = async e => {
+  e.preventDefault();
+  if(!db) return info("Database belum tersambung.");
+  const {error} = await db.auth.signInWithPassword({email:$("email").value, password:$("sandi").value});
+  if(error) return info("Gagal masuk: " + error.message);
+  admin = true; $("masuk").hidden = true; tampil();
+};
+
+$("cari").oninput = sidebar;
+$("garis").onclick = () => document.body.classList.toggle("tutup");
+window.onhashchange = tampil;
+sidebar(); tampil();
+</script>
+</body>
+</html>
