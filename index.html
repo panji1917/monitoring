@@ -59,7 +59,7 @@ h2{margin:0 0 16px;font-size:1.7rem;font-weight:800}
 <div id="grid"></div>
 <section id="halaman" hidden>
 <p><a id="kembali">Kembali</a></p>
-<label id="unggah" hidden>Pilih file (langsung tersimpan)<input id="file" type="file" multiple></label>
+<label id="unggah" hidden>Pilih file <input id="file" type="file" multiple></label>
 <p id="petunjuk">Untuk menambah file, masuk lewat <b>Admin</b> di sidebar.</p>
 <ul id="berkas"></ul>
 </section>
@@ -72,8 +72,8 @@ const URL_PROYEK = "https://qryrxsiyjfonkrfbsrpt.supabase.co";
 const KUNCI = "sb_publishable_bIrfUMOfY9GAeJRMGMh-mA_OndC3VcI";
 
 // Ganti nama menu di sini.
-const TAHUN = ["2026","2027","2028"];
-const NAMA_MENU = Array.from({length:50}, (_,i) => "    Nomor " + (i+1));
+const TAHUN = ["2026","Contoh 2","Contoh 3"];
+const NAMA_MENU = Array.from({length:50}, (_,i) => "Menu " + (i+1));
 
 const $ = id => document.getElementById(id);
 const info = t => $("info").textContent = t;
@@ -115,7 +115,43 @@ async function tampil(){
     const li = document.createElement("li"), a = document.createElement("a");
     a.href = db.storage.from("media").getPublicUrl(folder(t,m) + "/" + f.name).data.publicUrl;
     a.textContent = f.name.replace(/^\d+-/,""); a.target = "_blank";
-    li.append(a); $("berkas").append(li);
+    li.append(a);
+    const url = a.href, ext = f.name.split(".").pop().toLowerCase();
+    const jenis = /^(jpg|jpeg|png|gif|webp|svg)$/.test(ext) ? "img" : /^(mp4|webm)$/.test(ext) ? "video"
+      : /^(mp3|wav|ogg|m4a)$/.test(ext) ? "audio" : /^(pdf|txt)$/.test(ext) ? "iframe" : null;
+    const aksi = document.createElement("div");
+    const kecil = "display:inline-block;width:auto;margin:8px 8px 0 0;padding:6px 14px;font-size:14px";
+    if(jenis){
+      let isi = null;
+      const p = tombol("Preview", ()=>{
+        if(isi){ isi.remove(); isi = null; p.textContent = "Preview"; return; }
+        isi = document.createElement(jenis);
+        isi.src = url; isi.controls = true; isi.title = a.textContent; isi.alt = a.textContent;
+        isi.style.cssText = "display:block;max-width:100%;margin-top:10px;border:0;border-radius:10px";
+        if(jenis === "iframe"){ isi.style.width = "100%"; isi.style.height = "70vh"; }
+        li.append(isi); p.textContent = "Tutup preview";
+      });
+      p.style.cssText = kecil; aksi.append(p);
+    }
+    const d = document.createElement("a");
+    d.href = db.storage.from("media").getPublicUrl(folder(t,m) + "/" + f.name, {download: a.textContent}).data.publicUrl;
+    d.textContent = "Download";
+    d.style.cssText = kecil + ";background:#e3f2fa;color:#0b6fa4;border-radius:12px";
+    aksi.append(d); li.append(aksi);
+    if(admin){
+      const path = folder(t,m) + "/" + f.name;
+      const b = tombol("Hapus", async ()=>{
+        if(!confirm("Hapus " + a.textContent + "?")) return;
+        b.disabled = true;
+        const {data, error} = await db.storage.from("media").remove([path]);
+        const berhasil = !error && data.length;
+        await tampil();
+        info(berhasil ? "File dihapus." : "Gagal menghapus. Cek izin hapus di Supabase.");
+      });
+      b.style.cssText = "width:auto;margin:8px 0 0;font-size:14px;padding:6px 14px;background:#c93a32";
+      aksi.append(b);
+    }
+    $("berkas").append(li);
   });
 }
 
