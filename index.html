@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pantau Kondisi</title>
+<title>Monitoring</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
@@ -68,11 +68,11 @@ h2{margin:0 0 16px;font-size:1.7rem;font-weight:800}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // Isi dua baris ini. Pakai kunci publishable/anon, BUKAN secret.
-const URL_PROYEK = "ISI_URL_PROYEK";
-const KUNCI = "ISI_KUNCI_PUBLIK";
+const URL_PROYEK = "https://qryrxsiyjfonkrfbsrpt.supabase.co";
+const KUNCI = "sb_publishable_bIrfUMOfY9GAeJRMGMh-mA_OndC3VcI";
 
 // Ganti nama menu di sini.
-const TAHUN = ["2026","Contoh 2","Contoh 3"];
+const TAHUN = ["2026","2027","2028"];
 const NAMA_MENU = Array.from({length:50}, (_,i) => "Menu " + (i+1));
 
 const $ = id => document.getElementById(id);
